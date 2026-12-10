@@ -1,0 +1,21 @@
+# Compiled binaries
+/bin/
+
+# Test and profiling artifacts
+coverage.out
+*.prof
+*.test
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Local file transfer artifacts
+/downloads/
+/testdata/generated/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
