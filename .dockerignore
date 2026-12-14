@@ -1,0 +1,13 @@
+.git/
+.github/
+bin/
+coverage.out
+coverage.html
+*.prof
+*.test
+.env
+.env.*
+.vscode/
+.idea/
+downloads/
+testdata/generated/
