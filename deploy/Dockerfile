@@ -1,4 +1,6 @@
-FROM golang:1.27.5-alpine
+
+# Stage 1: Build
+FROM golang:1.27.5-alpine AS builder
 
 WORKDIR /app
 
@@ -8,6 +10,19 @@ RUN go mod download
 
 COPY . .
 
-RUN go build -o /out/meshshare ./cmd/meshshare
+RUN CGO_ENABLED=0 go build -trimpath -o /out/meshshare ./cmd/meshshare
 
-RUN go build -o /out/tracker ./cmd/tracker
+RUN CGO_ENABLED=0 go build -trimpath -o /out/tracker ./cmd/tracker
+
+
+# Stage 2: Runtime
+FROM alpine:3.23 AS runtime
+
+RUN addgroup -S meshshare && \
+    adduser -S -G meshshare meshshare
+
+COPY --from=builder /out/meshshare /usr/local/bin/meshshare
+
+COPY --from=builder /out/tracker /usr/local/bin/tracker
+
+USER meshshare
