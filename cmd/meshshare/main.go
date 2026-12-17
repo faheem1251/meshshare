@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/faheem1251/meshshare/internal/manifest"
 )
 
 func main() {
@@ -25,14 +27,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 
-	case "seed":
-		fmt.Fprintln(stderr, "Seed not implemented")
-		return 1
-
-	case "download":
-		fmt.Fprintln(stderr, "Download not implemented")
-		return 1
-
+	case "seed", "download":
+		if err := transfer(args, stdout, stderr); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
 	case "help":
 		printUsage(stdout)
 
@@ -59,6 +58,13 @@ func createManifest(args []string, out io.Writer) error {
 		return fmt.Errorf("path must be a regular file")
 	}
 
+	m, err := manifest.Generate(args[0])
+	if err != nil {
+		return err
+	}
+	if err = manifest.Save(m, args[0]+".mesh"); err != nil {
+		return err
+	}
 	fmt.Fprintln(out, "File name:", info.Name())
 	fmt.Fprintln(out, "File size:", info.Size(), "bytes")
 

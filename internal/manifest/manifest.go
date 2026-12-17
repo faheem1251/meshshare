@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const DefaultChunkSize = 512 * 1024
@@ -40,6 +43,9 @@ func Generate(path string) (*Manifest, error) {
 		ChunkSize: DefaultChunkSize,
 	}
 
+	if m.FileSize > MaxChunks*DefaultChunkSize {
+		return nil, fmt.Errorf("file too large")
+	}
 	buffer := make([]byte, DefaultChunkSize)
 	var totalRead int64
 
@@ -70,39 +76,56 @@ func Generate(path string) (*Manifest, error) {
 		)
 	}
 	m.FileID = computeFileID(m)
-	return m, nil
+	return m, m.Validate()
 
 }
 
 func computeFileID(m *Manifest) [32]byte {
 	h := sha256.New()
 
-	var buf [8]byte //note to self wont there be  a overwrite in the same buffer RM!!
+	var buf [8]byte
 
-	// for filename length which is int -->use encoding
 	binary.BigEndian.PutUint32(buf[:], uint32(len(m.FileName)))
 	h.Write(buf[:4])
 
-	//file name nw
 	h.Write([]byte(m.FileName))
 
-	//m.FileSize
 	binary.BigEndian.PutUint64(buf[:], uint64(m.FileSize))
-	h.Write(buf[:]) // no overwite??
+	h.Write(buf[:])
 
-	//chunk size
 	binary.BigEndian.PutUint32(buf[:], uint32(m.ChunkSize))
 	h.Write(buf[:4])
-
-	//chunk sizes
 
 	for _, chunkHash := range m.ChunkHashes {
 		h.Write(chunkHash[:])
 	}
 
-	// 6. Obtain final digest
 	var fileID [32]byte
 	copy(fileID[:], h.Sum(nil))
 
 	return fileID
+}
+
+const MaxChunks = 65536
+const MaxBytes = 5 << 20
+
+func (m *Manifest) Validate() error {
+	if m == nil {
+		return fmt.Errorf("nil manifest")
+	}
+	n := m.FileName
+	if n == "" || n == "." || n == ".." || len(n) > 255 || !utf8.ValidString(n) || strings.ContainsAny(n, `/\:`) || strings.IndexFunc(n, unicode.IsControl) >= 0 {
+		return fmt.Errorf("unsafe filename")
+	}
+	if m.FileSize < 0 || m.FileSize > MaxChunks*DefaultChunkSize || m.ChunkSize != DefaultChunkSize || int64(len(m.ChunkHashes)) != (m.FileSize+DefaultChunkSize-1)/DefaultChunkSize {
+		return fmt.Errorf("invalid size or chunk count")
+	}
+	if computeFileID(m) != m.FileID {
+		return fmt.Errorf("file ID mismatch")
+	}
+	return nil
+}
+
+func (m *Manifest) Size(i int) int {
+	return int(min(int64(m.ChunkSize), m.FileSize-int64(i)*int64(m.ChunkSize)))
 }

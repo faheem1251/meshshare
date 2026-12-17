@@ -38,8 +38,8 @@ func toJSON(m *Manifest) manifestJSON {
 
 // Encode converts a manifest into formatted JSON bytes.
 func Encode(m *Manifest) ([]byte, error) {
-	if m == nil {
-		return nil, fmt.Errorf("manifest must not be nil")
+	if err := m.Validate(); err != nil {
+		return nil, err
 	}
 
 	data := toJSON(m)
@@ -110,6 +110,9 @@ func fromJSON(data manifestJSON) (*Manifest, error) {
 // Decode reconstructs a manifest from JSON bytes.
 // Full semantic validation is implemented separately.
 func Decode(encoded []byte) (*Manifest, error) {
+	if len(encoded) > MaxBytes {
+		return nil, fmt.Errorf("manifest too large")
+	}
 	var data manifestJSON
 
 	err := json.Unmarshal(encoded, &data)
@@ -117,5 +120,12 @@ func Decode(encoded []byte) (*Manifest, error) {
 		return nil, fmt.Errorf("decode manifest JSON: %w", err)
 	}
 
-	return fromJSON(data)
+	m, err := fromJSON(data)
+	if err != nil {
+		return nil, err
+	}
+	if err = m.Validate(); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
