@@ -57,18 +57,18 @@ func TestCommands(t *testing.T) {
 			wantStderr: "usage: meshshare create <filename>\n",
 		},
 		{
-			name:       "seed not implemented",
+			name:       "missing seed args",
 			args:       []string{"seed"},
 			wantCode:   1,
 			wantStdout: "",
-			wantStderr: "Seed not implemented\n",
+			wantStderr: "usage: meshshare seed [flags] FILE\n",
 		},
 		{
-			name:       "download not implemented",
+			name:       "missing download args",
 			args:       []string{"download"},
 			wantCode:   1,
 			wantStdout: "",
-			wantStderr: "Download not implemented\n",
+			wantStderr: "usage: meshshare download [flags] MANIFEST\n",
 		},
 	}
 

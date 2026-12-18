@@ -8,7 +8,8 @@ COPY go.mod ./
 
 RUN go mod download
 
-COPY . .
+COPY cmd cmd
+COPY internal internal
 
 RUN CGO_ENABLED=0 go build -trimpath -o /out/meshshare ./cmd/meshshare
 
@@ -25,4 +26,5 @@ COPY --from=builder /out/meshshare /usr/local/bin/meshshare
 
 COPY --from=builder /out/tracker /usr/local/bin/tracker
 
+RUN mkdir /data /downloads && chown meshshare:meshshare /data /downloads
 USER meshshare

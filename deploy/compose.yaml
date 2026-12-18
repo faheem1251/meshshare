@@ -1,0 +1,45 @@
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  image: meshshare:local
+x-seed: &seed
+  <<: *app
+  depends_on:
+    fixture:
+      condition: service_completed_successfully
+    tracker:
+      condition: service_started
+  volumes: ["source:/data:ro"]
+  command: ["meshshare","seed","-tracker","http://tracker:8080","-heartbeat","2s","/data/demo.bin"]
+services:
+  tracker:
+    <<: *app
+    command: ["tracker"]
+  fixture:
+    <<: *app
+    volumes: ["source:/data"]
+    command:
+      - sh
+      - -ec
+      - |
+        test -f /data/demo.bin || dd if=/dev/urandom of=/data/demo.bin bs=1048576 count=12
+        test -f /data/demo.bin.mesh || meshshare create /data/demo.bin
+  seed1: *seed
+  seed2: *seed
+  download:
+    <<: *app
+    depends_on: [seed1, seed2]
+    volumes: ["source:/data:ro","result:/downloads"]
+    command:
+      - sh
+      - -ec
+      - |
+        if ! test -f /downloads/demo.bin; then
+          meshshare download -tracker http://tracker:8080 -out /downloads /data/demo.bin.mesh
+        fi
+        sha256sum /data/demo.bin /downloads/demo.bin
+        cmp /data/demo.bin /downloads/demo.bin
+volumes:
+  source:
+  result:
